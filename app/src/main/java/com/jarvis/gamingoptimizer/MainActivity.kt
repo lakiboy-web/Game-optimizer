@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -49,8 +50,23 @@ class MainActivity : FragmentActivity() {
 
         val bottom = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(20))
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8), dp(12), dp(8), dp(20))
             setBackgroundColor(Color.BLACK)
+        }
+
+        val overlayButton = TextView(this).apply {
+            text = "🎮 START FLOATING PANEL"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            background = rounded(blue, 14)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+
+            setOnClickListener {
+                startGameOverlay()
+            }
         }
 
         indicator = View(this).apply {
@@ -60,7 +76,17 @@ class MainActivity : FragmentActivity() {
             )
         }
 
+        bottom.addView(
+            overlayButton,
+            LinearLayout.LayoutParams(
+                -2, -2
+            ).apply {
+                rightMargin = dp(18)
+            }
+        )
+
         bottom.addView(indicator)
+
         root.addView(pager)
         root.addView(bottom)
 
@@ -72,9 +98,9 @@ class MainActivity : FragmentActivity() {
                             dp(28), dp(4)
                         ).apply {
                             leftMargin = if (position == 0) {
-                                dp(18)
+                                0
                             } else {
-                                dp(46)
+                                dp(28)
                             }
                         }
                 }
@@ -82,6 +108,53 @@ class MainActivity : FragmentActivity() {
         )
 
         setContentView(root)
+    }
+
+    fun startGameOverlay() {
+
+        if (!Settings.canDrawOverlays(this)) {
+
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+
+            startActivity(intent)
+
+            Toast.makeText(
+                this,
+                "Gaming Optimizer ko Display over other apps permission do",
+                Toast.LENGTH_LONG
+            ).show()
+
+            return
+        }
+
+        try {
+            val intent = Intent(
+                this,
+                GameOverlayService::class.java
+            )
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+
+            Toast.makeText(
+                this,
+                "Gaming Sidebar Started",
+                Toast.LENGTH_SHORT
+            ).show()
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Sidebar start nahi hua: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     fun makeCard(): LinearLayout {
