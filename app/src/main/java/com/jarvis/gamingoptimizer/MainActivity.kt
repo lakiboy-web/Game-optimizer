@@ -1,4 +1,3 @@
-
 package com.jarvis.gamingoptimizer
 
 import android.app.Activity
@@ -16,215 +15,100 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.viewpager2.widget.ViewPager2
 
 class MainActivity : Activity() {
 
-    private lateinit var statusValue: TextView
-    private lateinit var ramValue: TextView
+    private lateinit var pager: ViewPager2
+    private lateinit var indicator: View
 
-    private val bg = Color.BLACK
-    private val panel = Color.rgb(46, 46, 46)
     private val blue = Color.rgb(55, 125, 245)
+    private val grey = Color.rgb(145, 145, 145)
     private val white = Color.WHITE
-    private val grey = Color.rgb(165, 165, 165)
     private val green = Color.rgb(80, 220, 140)
+
+    private var optimizerStatus: TextView? = null
+    private var ramValue: TextView? = null
 
     private val freeFireIndiaPackage = "com.dts.freefireth"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(bg)
-            isFillViewport = true
-        }
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(25), dp(8), dp(30))
+            setBackgroundColor(Color.BLACK)
         }
 
-        val heading = TextView(this).apply {
-            text = "Gaming Optimizer"
-            textSize = 27f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
+        pager = ViewPager2(this).apply {
+            adapter = PagesAdapter(this@MainActivity)
+            orientation = ViewPager2.ORIENTATION_HORIZONTAL
+            isUserInputEnabled = true
+            layoutParams = LinearLayout.LayoutParams(
+                -1, 0, 1f
+            )
+        }
+
+        val bottom = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(25), 0, dp(8))
+            setPadding(0, dp(12), 0, dp(20))
+            setBackgroundColor(Color.BLACK)
         }
 
-        val subtitle = TextView(this).apply {
-            text = "SMART GAMING CONTROL"
-            textSize = 12f
-            letterSpacing = 2f
-            setTextColor(grey)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(30))
+        indicator = View(this).apply {
+            background = rounded(blue, 10)
+            layoutParams = LinearLayout.LayoutParams(
+                dp(28), dp(4)
+            )
         }
 
-        root.addView(heading)
-        root.addView(subtitle)
+        bottom.addView(indicator)
+        root.addView(pager)
+        root.addView(bottom)
 
-        // Optimizer status card
-        val statusCard = makeCard()
-
-        statusValue = TextView(this).apply {
-            text = "Optimizer is stopped"
-            textSize = 17f
-            setTextColor(grey)
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        statusCard.addView(
-            settingRow("●", "Optimizer Status", "STOPPED", blue) {
-                Toast.makeText(
-                    this,
-                    "Use Start Optimizer below",
-                    Toast.LENGTH_SHORT
-                ).show()
+        pager.registerOnPageChangeCallback(
+            object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    indicator.layoutParams =
+                        LinearLayout.LayoutParams(
+                            dp(28), dp(4)
+                        ).apply {
+                            leftMargin = if (position == 0) {
+                                dp(18)
+                            } else {
+                                dp(46)
+                            }
+                        }
+                }
             }
         )
 
-        statusCard.addView(divider())
-
-        statusCard.addView(
-            settingRow("▶", "Start Optimizer", "Start", green) {
-                startOptimizer()
-            }
-        )
-
-        statusCard.addView(divider())
-
-        statusCard.addView(
-            settingRow("■", "Stop Optimizer", "Stop", blue) {
-                stopService(
-                    Intent(this, OptimizerService::class.java)
-                )
-                statusValue.text = "Optimizer is stopped"
-                Toast.makeText(
-                    this,
-                    "Optimizer stopped",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        )
-
-        root.addView(statusCard)
-        root.addView(space(22))
-
-        // Device monitor card
-        val deviceCard = makeCard()
-
-        deviceCard.addView(
-            settingRow("▥", "Device Monitor", "RAM", blue) {}
-        )
-
-        deviceCard.addView(divider())
-
-        ramValue = TextView(this).apply {
-            text = "Loading device information..."
-            textSize = 15f
-            setTextColor(white)
-            setPadding(dp(22), dp(18), dp(18), dp(18))
-        }
-
-        deviceCard.addView(ramValue)
-
-        deviceCard.addView(divider())
-
-        deviceCard.addView(
-            settingRow("↻", "Refresh RAM", "Refresh", blue) {
-                checkRam()
-            }
-        )
-
-        root.addView(deviceCard)
-        root.addView(space(22))
-
-        // Game settings card
-        val gameCard = makeCard()
-
-        gameCard.addView(
-            settingRow("G", "Free Fire India", "Game", blue) {}
-        )
-
-        gameCard.addView(divider())
-
-        gameCard.addView(
-            settingRow("◉", "Check Game Usage", "Check", blue) {
-                checkFreeFireIndia()
-            }
-        )
-
-        gameCard.addView(divider())
-
-        gameCard.addView(
-            settingRow("⚙", "Usage Access", "Settings", blue) {
-                startActivity(
-                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                )
-            }
-        )
-
-        root.addView(gameCard)
-        root.addView(space(22))
-
-        // About card
-        val aboutCard = makeCard()
-
-        aboutCard.addView(
-            settingRow("ⓘ", "About Optimizer", "Version 1.1", blue) {
-                Toast.makeText(
-                    this,
-                    "Gaming Optimizer Version 1.1",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        )
-
-        root.addView(aboutCard)
-
-        val footer = TextView(this).apply {
-            text = "GAMING OPTIMIZER"
-            textSize = 11f
-            letterSpacing = 2f
-            setTextColor(grey)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(30), 0, dp(10))
-        }
-
-        root.addView(footer)
-
-        scroll.addView(root)
-        setContentView(scroll)
-
-        checkRam()
+        setContentView(root)
     }
 
-    private fun makeCard(): LinearLayout {
+    fun makeCard(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(panel, 30)
+            background = rounded(Color.rgb(38, 38, 38), 25)
             clipToOutline = true
         }
     }
 
-    private fun settingRow(
+    fun addSetting(
+        parent: LinearLayout,
         symbol: String,
         label: String,
         value: String,
-        iconColor: Int,
-        action: () -> Unit
-    ): LinearLayout {
-
+        color: Int = blue,
+        action: () -> Unit = {}
+    ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(17), dp(15), dp(17))
-            minimumHeight = dp(82)
+            setPadding(dp(16), dp(15), dp(14), dp(15))
+            minimumHeight = dp(72)
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
@@ -232,76 +116,69 @@ class MainActivity : Activity() {
 
         val icon = TextView(this).apply {
             text = symbol
-            textSize = 21f
+            textSize = 19f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(white)
             gravity = Gravity.CENTER
-            background = rounded(iconColor, 50)
+            background = rounded(color, 50)
             layoutParams = LinearLayout.LayoutParams(
-                dp(42), dp(42)
+                dp(40), dp(40)
             )
         }
 
         val title = TextView(this).apply {
             text = label
-            textSize = 17f
+            textSize = 16f
             setTextColor(white)
             gravity = Gravity.CENTER_VERTICAL
-            maxLines = 2
         }
 
         val titleParams = LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            1f
+            0, -2, 1f
         ).apply {
-            leftMargin = dp(18)
+            leftMargin = dp(15)
         }
 
         val trailing = TextView(this).apply {
-            text = value + "  ›"
-            textSize = 14f
+            text = "$value  ›"
+            textSize = 13f
             setTextColor(grey)
-            gravity = Gravity.CENTER_VERTICAL
         }
 
         row.addView(icon)
         row.addView(title, titleParams)
         row.addView(trailing)
+        parent.addView(row)
 
-        return row
+        val line = View(this).apply {
+            setBackgroundColor(Color.rgb(58, 58, 58))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1))
+        }
+        parent.addView(line)
     }
 
-    private fun divider(): View {
-        return View(this).apply {
-            setBackgroundColor(Color.rgb(65, 65, 65))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(1)
-            )
+    fun heading(text: String): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = 25f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            setPadding(dp(8), dp(25), dp(8), dp(20))
         }
     }
 
-    private fun rounded(color: Int, radius: Int): GradientDrawable {
+    fun rounded(color: Int, radius: Int): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radius).toFloat()
         }
     }
 
-    private fun space(height: Int): View {
-        return View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                1, dp(height)
-            )
-        }
-    }
-
-    private fun dp(value: Int): Int {
+    fun dp(value: Int): Int {
         return (value * resources.displayMetrics.density).toInt()
     }
 
-    private fun startOptimizer() {
+    fun startOptimizer() {
         try {
             val intent = Intent(this, OptimizerService::class.java)
 
@@ -311,21 +188,39 @@ class MainActivity : Activity() {
                 startService(intent)
             }
 
-            statusValue.text = "Optimizer is starting"
-
             Toast.makeText(
-                this,
-                "Optimizer starting",
-                Toast.LENGTH_SHORT
+                this, "Optimizer starting", Toast.LENGTH_SHORT
             ).show()
 
         } catch (e: Exception) {
             Toast.makeText(
-                this,
-                "Could not start Optimizer",
-                Toast.LENGTH_LONG
+                this, "Could not start Optimizer", Toast.LENGTH_LONG
             ).show()
         }
+    }
+
+    fun stopOptimizer() {
+        stopService(Intent(this, OptimizerService::class.java))
+        Toast.makeText(
+            this, "Optimizer stopped", Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    fun checkRam(): String {
+        val manager =
+            getSystemService(Context.ACTIVITY_SERVICE)
+                as android.app.ActivityManager
+
+        val memory = android.app.ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(memory)
+
+        val total = memory.totalMem / (1024 * 1024)
+        val available = memory.availMem / (1024 * 1024)
+        val used = total - available
+
+        return "TOTAL RAM       ${total} MB\n\n" +
+            "USED RAM        ${used} MB\n\n" +
+            "AVAILABLE RAM   ${available} MB"
     }
 
     private fun hasUsagePermission(): Boolean {
@@ -334,24 +229,15 @@ class MainActivity : Activity() {
                 as AppOpsManager
 
         @Suppress("DEPRECATION")
-        val result = appOps.checkOpNoThrow(
+        return appOps.checkOpNoThrow(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             Process.myUid(),
             packageName
-        )
-
-        return result == AppOpsManager.MODE_ALLOWED
+        ) == AppOpsManager.MODE_ALLOWED
     }
 
-    private fun checkFreeFireIndia() {
-
+    fun checkFreeFireIndia() {
         if (!hasUsagePermission()) {
-            Toast.makeText(
-                this,
-                "Please enable Usage Access",
-                Toast.LENGTH_LONG
-            ).show()
-
             startActivity(
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             )
@@ -378,34 +264,17 @@ class MainActivity : Activity() {
 
         Toast.makeText(
             this,
-            if (detected) {
-                "Free Fire usage found recently"
-            } else {
-                "Free Fire not detected recently"
-            },
+            if (detected) "Free Fire usage found recently"
+            else "Free Fire not detected recently",
             Toast.LENGTH_LONG
         ).show()
     }
 
-    private fun checkRam() {
+    fun openUsageSettings() {
+        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    }
 
-        val manager =
-            getSystemService(Context.ACTIVITY_SERVICE)
-                as android.app.ActivityManager
-
-        val memory = android.app.ActivityManager.MemoryInfo()
-        manager.getMemoryInfo(memory)
-
-        val total = memory.totalMem / (1024 * 1024)
-        val available = memory.availMem / (1024 * 1024)
-        val used = total - available
-
-        ramValue.text = """
-            TOTAL RAM          ${total} MB
-
-            USED RAM           ${used} MB
-
-            AVAILABLE RAM      ${available} MB
-        """.trimIndent()
+    fun openDisplaySettings() {
+        startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
     }
 }
