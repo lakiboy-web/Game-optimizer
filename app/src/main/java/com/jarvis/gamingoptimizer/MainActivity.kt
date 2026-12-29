@@ -54,6 +54,17 @@ class MainActivity : Activity() {
             setPadding(0, 15, 0, 20)
         }
 
+        val startButton = Button(this).apply {
+            text = "START OPTIMIZER"
+            setOnClickListener {
+                val serviceIntent =
+                    Intent(this@MainActivity, OptimizerService::class.java)
+
+                startForegroundService(serviceIntent)
+                statusText.text = "OPTIMIZER STARTED"
+            }
+        }
+
         val permissionButton = Button(this).apply {
             text = "ENABLE USAGE ACCESS"
             setOnClickListener {
@@ -80,6 +91,7 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(statusText)
         layout.addView(ramText)
+        layout.addView(startButton)
         layout.addView(permissionButton)
         layout.addView(checkButton)
         layout.addView(ramButton)
@@ -104,7 +116,6 @@ class MainActivity : Activity() {
     }
 
     private fun checkFreeFireIndia() {
-
         if (!hasUsagePermission()) {
             statusText.text = "Please enable Usage Access first"
             return
@@ -125,7 +136,7 @@ class MainActivity : Activity() {
 
         val detected = stats?.any {
             it.packageName == freeFireIndiaPackage &&
-            it.lastTimeUsed >= start
+                it.lastTimeUsed >= start
         } ?: false
 
         statusText.text = if (detected) {
@@ -136,14 +147,11 @@ class MainActivity : Activity() {
     }
 
     private fun checkRam() {
-
         val manager =
             getSystemService(Context.ACTIVITY_SERVICE)
                 as android.app.ActivityManager
 
-        val memory =
-            android.app.ActivityManager.MemoryInfo()
-
+        val memory = android.app.ActivityManager.MemoryInfo()
         manager.getMemoryInfo(memory)
 
         val total = memory.totalMem / (1024 * 1024)
