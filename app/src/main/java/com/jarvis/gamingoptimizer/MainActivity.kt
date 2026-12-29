@@ -1,6 +1,5 @@
 package com.jarvis.gamingoptimizer
 
-import android.app.Activity
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -17,9 +16,10 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.widget.ViewPager2
 
-class MainActivity : Activity() {
+class MainActivity : FragmentActivity() {
 
     private lateinit var pager: ViewPager2
     private lateinit var indicator: View
@@ -27,10 +27,6 @@ class MainActivity : Activity() {
     private val blue = Color.rgb(55, 125, 245)
     private val grey = Color.rgb(145, 145, 145)
     private val white = Color.WHITE
-    private val green = Color.rgb(80, 220, 140)
-
-    private var optimizerStatus: TextView? = null
-    private var ramValue: TextView? = null
 
     private val freeFireIndiaPackage = "com.dts.freefireth"
 
@@ -148,12 +144,14 @@ class MainActivity : Activity() {
         row.addView(icon)
         row.addView(title, titleParams)
         row.addView(trailing)
+
         parent.addView(row)
 
         val line = View(this).apply {
             setBackgroundColor(Color.rgb(58, 58, 58))
             layoutParams = LinearLayout.LayoutParams(-1, dp(1))
         }
+
         parent.addView(line)
     }
 
@@ -175,12 +173,17 @@ class MainActivity : Activity() {
     }
 
     fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
+        return (
+            value * resources.displayMetrics.density
+        ).toInt()
     }
 
     fun startOptimizer() {
         try {
-            val intent = Intent(this, OptimizerService::class.java)
+            val intent = Intent(
+                this,
+                OptimizerService::class.java
+            )
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
@@ -189,20 +192,29 @@ class MainActivity : Activity() {
             }
 
             Toast.makeText(
-                this, "Optimizer starting", Toast.LENGTH_SHORT
+                this,
+                "Optimizer starting",
+                Toast.LENGTH_SHORT
             ).show()
 
         } catch (e: Exception) {
             Toast.makeText(
-                this, "Could not start Optimizer", Toast.LENGTH_LONG
+                this,
+                "Could not start Optimizer",
+                Toast.LENGTH_LONG
             ).show()
         }
     }
 
     fun stopOptimizer() {
-        stopService(Intent(this, OptimizerService::class.java))
+        stopService(
+            Intent(this, OptimizerService::class.java)
+        )
+
         Toast.makeText(
-            this, "Optimizer stopped", Toast.LENGTH_SHORT
+            this,
+            "Optimizer stopped",
+            Toast.LENGTH_SHORT
         ).show()
     }
 
@@ -211,7 +223,9 @@ class MainActivity : Activity() {
             getSystemService(Context.ACTIVITY_SERVICE)
                 as android.app.ActivityManager
 
-        val memory = android.app.ActivityManager.MemoryInfo()
+        val memory =
+            android.app.ActivityManager.MemoryInfo()
+
         manager.getMemoryInfo(memory)
 
         val total = memory.totalMem / (1024 * 1024)
@@ -264,17 +278,24 @@ class MainActivity : Activity() {
 
         Toast.makeText(
             this,
-            if (detected) "Free Fire usage found recently"
-            else "Free Fire not detected recently",
+            if (detected) {
+                "Free Fire usage found recently"
+            } else {
+                "Free Fire not detected recently"
+            },
             Toast.LENGTH_LONG
         ).show()
     }
 
     fun openUsageSettings() {
-        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        startActivity(
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        )
     }
 
     fun openDisplaySettings() {
-        startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+        startActivity(
+            Intent(Settings.ACTION_DISPLAY_SETTINGS)
+        )
     }
 }
