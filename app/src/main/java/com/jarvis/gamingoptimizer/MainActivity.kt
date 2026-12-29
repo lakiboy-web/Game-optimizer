@@ -1,20 +1,26 @@
+
 package com.jarvis.gamingoptimizer
 
 import android.app.Activity
-import android.os.Bundle
-import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.os.Bundle
+import android.os.Process
+import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 
 class MainActivity : Activity() {
 
-    private lateinit var ramText: TextView
     private lateinit var statusText: TextView
+    private lateinit var ramText: TextView
+
+    private val freeFireIndiaPackage = "com.dts.freefireth"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,61 +33,117 @@ class MainActivity : Activity() {
         }
 
         val title = TextView(this).apply {
-            text = "GAMING OPTIMIZER"
-            textSize = 26f
+            text = "FREE FIRE INDIA OPTIMIZER"
+            textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
         }
 
         statusText = TextView(this).apply {
-            text = "Gaming system ready"
+            text = "Gaming Optimizer Ready"
             textSize = 17f
             gravity = Gravity.CENTER
             setTextColor(Color.GREEN)
-        }
-
-        ramText = TextView(this).apply {
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
             setPadding(0, 25, 0, 25)
         }
 
-        val checkButton = Button(this).apply {
-            text = "CHECK PERFORMANCE"
+        ramText = TextView(this).apply {
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(0, 15, 0, 20)
+        }
+
+        val permissionButton = Button(this).apply {
+            text = "ENABLE USAGE ACCESS"
             setOnClickListener {
-                checkPerformance()
+                startActivity(
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                )
             }
         }
 
-        val gameButton = Button(this).apply {
-            text = "START GAMING MODE"
+        val checkButton = Button(this).apply {
+            text = "CHECK FREE FIRE INDIA"
             setOnClickListener {
-                statusText.text = "Gaming Mode Activated"
-                Toast.makeText(
-                    this@MainActivity,
-                    "Gaming Mode Started",
-                    Toast.LENGTH_SHORT
-                ).show()
+                checkFreeFireIndia()
+            }
+        }
+
+        val ramButton = Button(this).apply {
+            text = "CHECK RAM"
+            setOnClickListener {
+                checkRam()
             }
         }
 
         layout.addView(title)
         layout.addView(statusText)
         layout.addView(ramText)
+        layout.addView(permissionButton)
         layout.addView(checkButton)
-        layout.addView(gameButton)
+        layout.addView(ramButton)
 
         setContentView(layout)
 
-        checkPerformance()
+        checkRam()
     }
 
-    private fun checkPerformance() {
-        val manager =
-            getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    private fun hasUsagePermission(): Boolean {
+        val appOps =
+            getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
 
-        val memory = ActivityManager.MemoryInfo()
+        @Suppress("DEPRECATION")
+        val result = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            packageName
+        )
+
+        return result == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun checkFreeFireIndia() {
+
+        if (!hasUsagePermission()) {
+            statusText.text = "Please enable Usage Access first"
+            return
+        }
+
+        val manager =
+            getSystemService(Context.USAGE_STATS_SERVICE)
+                as UsageStatsManager
+
+        val end = System.currentTimeMillis()
+        val start = end - 60_000
+
+        val stats = manager.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            start,
+            end
+        )
+
+        val detected = stats?.any {
+            it.packageName == freeFireIndiaPackage &&
+            it.lastTimeUsed >= start
+        } ?: false
+
+        statusText.text = if (detected) {
+            "FREE FIRE INDIA USAGE DETECTED"
+        } else {
+            "FREE FIRE INDIA NOT DETECTED RECENTLY"
+        }
+    }
+
+    private fun checkRam() {
+
+        val manager =
+            getSystemService(Context.ACTIVITY_SERVICE)
+                as android.app.ActivityManager
+
+        val memory =
+            android.app.ActivityManager.MemoryInfo()
+
         manager.getMemoryInfo(memory)
 
         val total = memory.totalMem / (1024 * 1024)
@@ -89,9 +151,9 @@ class MainActivity : Activity() {
         val used = total - available
 
         ramText.text = """
-            Total RAM: ${total} MB
-            Available RAM: ${available} MB
-            Used RAM: ${used} MB
+            TOTAL RAM: ${total} MB
+            USED RAM: ${used} MB
+            AVAILABLE RAM: ${available} MB
         """.trimIndent()
     }
 }
