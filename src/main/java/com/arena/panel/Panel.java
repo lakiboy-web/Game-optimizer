@@ -63,7 +63,7 @@ public class Panel extends Service {
 
     void showHandle() {
         handle = new View(this);
-        handle.setBackground(box(0xDDA855F7, 6));
+        handle.setBackground(box(0xDD22D3EE, 6));
         handle.setOnClickListener(v -> showPanel());
         wm.addView(handle, params(dp(10), dp(70)));
     }
@@ -75,15 +75,16 @@ public class Panel extends Service {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(12), dp(14), dp(12));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xF21A1033, 0xF20B0B14, 0xF22A0E2E});
+                new int[]{0xF2041826, 0xF2010810, 0xF2062A3A});
         bg.setCornerRadius(dp(26));
-        bg.setStroke(dp(2), 0xFFA855F7);
+        bg.setStroke(dp(2), 0xFF22D3EE);
         root.setBackground(bg);
 
         info = new TextView(this);
-        info.setTextColor(0xFFC4B5FD);
+        info.setTextColor(0xFF67E8F9);
         info.setGravity(Gravity.CENTER);
         info.setLetterSpacing(0.1f);
+        info.setTypeface(android.graphics.Typeface.MONOSPACE);
         root.addView(info, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout stats = row(root);
         temp = gauge(stats, "TEMP");
@@ -157,6 +158,7 @@ public class Panel extends Service {
         TextView t = new TextView(this);
         t.setTextColor(0xFFFFFFFF);
         t.setTextSize(13);
+        t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setGravity(Gravity.CENTER);
         t.setBackground(box(color, 16));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), 1);
@@ -166,7 +168,7 @@ public class Panel extends Service {
     }
 
     void button(LinearLayout r, String label, Runnable action) {
-        TextView t = cell(r, 0xFF2E1F4D);
+        TextView t = cell(r, 0xFF0B3447);
         t.setText(label);
         t.setOnClickListener(v -> action.run());
     }
@@ -194,10 +196,10 @@ public class Panel extends Service {
         temp.set(Math.round(c) + "°", c / 50f, c >= 42 ? 0xFFFF4D6D : 0xFF34D399);
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(m);
-        ram.set((100 - m.availMem * 100 / m.totalMem) + "%", 1f - (float) m.availMem / m.totalMem, 0xFFA855F7);
+        ram.set((100 - m.availMem * 100 / m.totalMem) + "%", 1f - (float) m.availMem / m.totalMem, 0xFF22D3EE);
         float rate = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRefreshRate();
         hz.set(Math.round(rate) + "Hz", rate / 144f, 0xFF38BDF8);
-        info.setText("ARENA  •  BATTERY " + level + "%  •  " + (SystemClock.elapsedRealtime() - started) / 60000 + " MIN");
+        info.setText("◢ ARENA CORE ONLINE ◣\nPOWER " + level + "%  •  " + (SystemClock.elapsedRealtime() - started) / 60000 + " MIN");
         final Gauge target = ping;
         new Thread(() -> {
             long ms = -1;

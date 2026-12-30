@@ -21,11 +21,14 @@ public class Main extends Activity {
             else Toast.makeText(this, "Pehle overlay permission do", Toast.LENGTH_SHORT).show();
         });
         add(l, "Panel band karo", () -> stopService(new Intent(this, Panel.class)));
+        l.setBackgroundColor(0xFF010810);
         setContentView(l);
     }
     void add(LinearLayout l, String text, Runnable r) {
         Button btn = new Button(this);
         btn.setText(text);
+        btn.setTextColor(0xFF67E8F9);
+        btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF0B3447));
         btn.setOnClickListener(v -> r.run());
         l.addView(btn);
     }
