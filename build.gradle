@@ -4,3 +4,7 @@ android {
     compileSdk 34
     defaultConfig { applicationId 'com.arena.panel'; minSdk 26; targetSdk 33; versionCode 1; versionName '1.0' }
 }
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

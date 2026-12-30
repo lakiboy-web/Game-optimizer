@@ -6,7 +6,10 @@
   <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
   <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <queries>
+    <package android:name="com.garena.game.ffi"/>
     <package android:name="com.dts.freefireth"/>
     <package android:name="com.dts.freefiremax"/>
   </queries>
@@ -18,5 +21,11 @@
       </intent-filter>
     </activity>
     <service android:name=".Panel"/>
+    <receiver android:name=".Boot" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+    </receiver>
+    <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku"
+        android:multiprocess="false" android:enabled="true" android:exported="true"
+        android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
   </application>
 </manifest>

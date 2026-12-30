@@ -9,7 +9,7 @@ public class Gauge extends View {
     private final String label;
     private String value = "--";
     private float part;
-    private int color = 0xFF22D3EE;
+    private int color = 0xFF4ADE80;
 
     public Gauge(Context c, String label) { super(c); this.label = label; }
 
@@ -32,7 +32,7 @@ public class Gauge extends View {
         // ghoomti hui bahari ring
         float o = r * 1.2f, turn = (System.currentTimeMillis() % 6000) * 0.06f;
         p.setStrokeWidth(r * 0.05f);
-        p.setColor(0x9922D3EE);
+        p.setColor(0x55FFFFFF);
         for (int i = 0; i < 3; i++)
             c.drawArc(x - o, y - o, x + o, y + o, turn + i * 120, 50, false, p);
         postInvalidateDelayed(50);
@@ -41,7 +41,7 @@ public class Gauge extends View {
         p.setColor(Color.WHITE);
         p.setTextSize(r * 0.45f);
         c.drawText(value, x, y + r * 0.12f, p);
-        p.setColor(0xFF67E8F9);
+        p.setColor(0xFFB0B3B8);
         p.setTextSize(r * 0.25f);
         c.drawText(label, x, y + r * 0.62f, p);
     }

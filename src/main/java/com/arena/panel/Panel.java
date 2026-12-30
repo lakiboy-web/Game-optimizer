@@ -1,9 +1,9 @@
 package com.arena.panel;
 
 import android.app.*;
+import android.app.usage.*;
 import android.content.*;
 import android.content.pm.ApplicationInfo;
-import android.hardware.display.DisplayManager;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
@@ -21,7 +21,14 @@ public class Panel extends Service {
     final long started = SystemClock.elapsedRealtime();
     final Handler h = new Handler(Looper.getMainLooper());
     final Runnable tick = new Runnable() {
-        public void run() { update(); h.postDelayed(this, 3000); }
+        public void run() {
+            if (inGame()) {
+                if (handle == null && panel == null) showHandle();
+                if (panel != null) update();
+                readFps();
+            } else hideAll();
+            h.postDelayed(this, 2000);
+        }
     };
 
     public IBinder onBind(Intent i) { return null; }
@@ -35,6 +42,30 @@ public class Panel extends Service {
                 .setSmallIcon(android.R.drawable.ic_menu_compass).build());
         wm = getSystemService(WindowManager.class);
         showHandle();
+        h.post(tick);
+    }
+
+    @Override public int onStartCommand(Intent i, int flags, int id) { return START_STICKY; }
+
+    String front = "";
+    long seen = System.currentTimeMillis() - 3600000;
+
+    boolean inGame() {
+        AppOpsManager ops = getSystemService(AppOpsManager.class);
+        if (ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), getPackageName())
+                != AppOpsManager.MODE_ALLOWED) return true;
+        long now = System.currentTimeMillis();
+        UsageEvents events = getSystemService(UsageStatsManager.class).queryEvents(seen, now);
+        UsageEvents.Event e = new UsageEvents.Event();
+        while (events.getNextEvent(e))
+            if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) front = e.getPackageName();
+        seen = now - 1000;
+        return front.equals("com.garena.game.ffi") || front.startsWith("com.dts.freefire");
+    }
+
+    void hideAll() {
+        if (handle != null) { wm.removeView(handle); handle = null; }
+        if (panel != null) { wm.removeView(panel); panel = null; }
     }
 
     @Override public void onDestroy() {
@@ -63,9 +94,18 @@ public class Panel extends Service {
 
     void showHandle() {
         handle = new View(this);
-        handle.setBackground(box(0xDD22D3EE, 6));
-        handle.setOnClickListener(v -> showPanel());
-        wm.addView(handle, params(dp(10), dp(70)));
+        // patli line, lekin touch area chauda
+        handle.setBackground(new android.graphics.drawable.InsetDrawable(box(0xAAFFFFFF, 3), dp(3), 0, dp(13), 0));
+        final float[] startX = {0};
+        handle.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) startX[0] = e.getRawX();
+            if (e.getAction() == MotionEvent.ACTION_UP && e.getRawX() - startX[0] >= 0) showPanel();
+            return true;
+        });
+        if (Build.VERSION.SDK_INT >= 29)
+            handle.setSystemGestureExclusionRects(java.util.Collections.singletonList(
+                    new android.graphics.Rect(0, 0, dp(20), dp(90))));
+        wm.addView(handle, params(dp(20), dp(90)));
     }
 
     void showPanel() {
@@ -74,14 +114,19 @@ public class Panel extends Service {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout extra = row(root);
+        button(extra, "❄\nCool", () -> gameMode("cmd game set --downscale 0.7 ", "Cool mode"));
+        button(extra, "⚡\nPerform", () -> gameMode("cmd game mode performance ", "Performance mode"));
+        button(extra, "↺\nNormal", () -> gameMode("cmd game reset ", "Normal"));
+
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xF2041826, 0xF2010810, 0xF2062A3A});
+                new int[]{0xF2202124, 0xF2141517, 0xF2202124});
         bg.setCornerRadius(dp(26));
-        bg.setStroke(dp(2), 0xFF22D3EE);
+        bg.setStroke(dp(1), 0x33FFFFFF);
         root.setBackground(bg);
 
         info = new TextView(this);
-        info.setTextColor(0xFF67E8F9);
+        info.setTextColor(0xFFE5E7EB);
         info.setGravity(Gravity.CENTER);
         info.setLetterSpacing(0.1f);
         info.setTypeface(android.graphics.Typeface.MONOSPACE);
@@ -90,7 +135,7 @@ public class Panel extends Service {
         temp = gauge(stats, "TEMP");
         ping = gauge(stats, "PING");
         ram = gauge(stats, "RAM");
-        hz = gauge(stats, "SCREEN");
+        hz = gauge(stats, "FPS");
 
         SeekBar bar = new SeekBar(this);
         bar.setMax(255);
@@ -124,25 +169,26 @@ public class Panel extends Service {
         button(media, "⏭", () -> key(KeyEvent.KEYCODE_MEDIA_NEXT));
 
         LinearLayout tools = row(root);
-        button(tools, "DND", this::toggleDnd);
-        button(tools, "Wi-Fi", () -> {
+        button(tools, "🌙\nDND", this::toggleDnd);
+        button(tools, "📶\nWi-Fi", () -> {
             startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             close();
         });
-        button(tools, "Clean", this::clean);
-        button(tools, "Play", this::openGame);
-        button(tools, "✕", this::close);
+        button(tools, "🧹\nClean", this::clean);
+        button(tools, "🎮\nPlay", this::openGame);
+        button(tools, "✕\nBand", this::close);
 
-        panel = root;
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root);
+        panel = scroll;
         wm.addView(panel, params(dp(320), -2));
         root.setAlpha(0f);
         root.setTranslationX(-dp(120));
         root.animate().alpha(1f).translationX(0).setDuration(220).start();
-        h.post(tick);
+        update();
     }
 
     void close() {
-        h.removeCallbacks(tick);
         wm.removeView(panel);
         panel = null;
         showHandle();
@@ -168,7 +214,7 @@ public class Panel extends Service {
     }
 
     void button(LinearLayout r, String label, Runnable action) {
-        TextView t = cell(r, 0xFF0B3447);
+        TextView t = cell(r, 0xFF2C2E33);
         t.setText(label);
         t.setOnClickListener(v -> action.run());
     }
@@ -183,7 +229,7 @@ public class Panel extends Service {
         ActivityManager am = getSystemService(ActivityManager.class);
         for (ApplicationInfo a : getPackageManager().getInstalledApplications(0)) {
             if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName())
-                    && !a.packageName.startsWith("com.dts.freefire"))
+                    && !a.packageName.startsWith("com.dts.freefire") && !a.packageName.equals("com.garena.game.ffi"))
                 am.killBackgroundProcesses(a.packageName);
         }
         toast("Background apps band karne ki request bhej di");
@@ -196,9 +242,7 @@ public class Panel extends Service {
         temp.set(Math.round(c) + "°", c / 50f, c >= 42 ? 0xFFFF4D6D : 0xFF34D399);
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(m);
-        ram.set((100 - m.availMem * 100 / m.totalMem) + "%", 1f - (float) m.availMem / m.totalMem, 0xFF22D3EE);
-        float rate = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRefreshRate();
-        hz.set(Math.round(rate) + "Hz", rate / 144f, 0xFF38BDF8);
+        ram.set((100 - m.availMem * 100 / m.totalMem) + "%", 1f - (float) m.availMem / m.totalMem, 0xFF4ADE80);
         info.setText("◢ ARENA CORE ONLINE ◣\nPOWER " + level + "%  •  " + (SystemClock.elapsedRealtime() - started) / 60000 + " MIN");
         final Gauge target = ping;
         new Thread(() -> {
@@ -212,6 +256,47 @@ public class Panel extends Service {
             h.post(() -> target.set(v < 0 ? "--" : v + "ms", v < 0 ? 0 : v / 300f, v > 100 ? 0xFFFBBF24 : 0xFF34D399));
         }).start();
     }
+    String gamePackage() {
+        for (String pkg : new String[]{"com.garena.game.ffi", "com.dts.freefiremax", "com.dts.freefireth"})
+            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
+        return null;
+    }
+
+    void readFps() {
+        String game = gamePackage();
+        if (game == null || !Sh.ready()) { showFps(-1); return; }
+        new Thread(() -> {
+            String out = Sh.run("dumpsys SurfaceFlinger --timestats -dump; dumpsys SurfaceFlinger --timestats -clear -enable");
+            boolean mine = false;
+            float best = -1;
+            for (String line : out.split("\n")) {
+                line = line.trim();
+                if (line.startsWith("layerName")) mine = line.contains(game);
+                else if (mine && line.startsWith("averageFPS")) {
+                    try { best = Math.max(best, Float.parseFloat(line.substring(line.indexOf('=') + 1).trim())); }
+                    catch (NumberFormatException ignored) {}
+                }
+            }
+            final float fps = best;
+            h.post(() -> showFps(fps));
+        }).start();
+    }
+
+    void showFps(float fps) {
+        String v = fps < 0 ? "--" : String.valueOf(Math.round(fps));
+        if (hz != null) hz.set(v, fps / 90f, 0xFF4ADE80);
+    }
+
+    void gameMode(String command, String name) {
+        String game = gamePackage();
+        if (game == null) { toast("Free Fire nahi mila"); return; }
+        if (!Sh.ready()) { toast("Pehle Shizuku chalu karke permission do"); return; }
+        new Thread(() -> {
+            String out = Sh.run(command + game).trim();
+            h.post(() -> toast(name + ": " + (out.isEmpty() ? "command bhej di, game dobara kholo" : out)));
+        }).start();
+    }
+
     void key(int code) {
         AudioManager a = getSystemService(AudioManager.class);
         a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
@@ -228,7 +313,7 @@ public class Panel extends Service {
     }
 
     void openGame() {
-        for (String pkg : new String[]{"com.dts.freefiremax", "com.dts.freefireth"}) {
+        for (String pkg : new String[]{"com.garena.game.ffi", "com.dts.freefiremax", "com.dts.freefireth"}) {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i != null) { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); close(); return; }
         }
